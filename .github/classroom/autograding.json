@@ -1,0 +1,84 @@
+{
+  "tests": [
+    {
+      "name": "Branches obrigatórias (8 branches existem)",
+      "setup": "git fetch --all",
+      "run": "FALTANDO=0; for b in fix/imagens-cores fix/rodape fix/sobre-nos-texto feature/secao-equipe fix/menu-projetos feature/secao-contato feature/redes-sociais docs/readme; do if git branch -r | grep -q \"origin/$b\"; then echo \"✅ $b\"; else echo \"❌ Faltando: $b\"; FALTANDO=$((FALTANDO+1)); fi; done; test $FALTANDO -eq 0",
+      "input": "",
+      "output": "",
+      "comparison": "included",
+      "timeout": 30,
+      "points": 1.5
+    },
+    {
+      "name": "Padrão de nomes das branches (feature/fix/hotfix/docs)",
+      "setup": "git fetch --all",
+      "run": "INVALIDAS=0; for b in $(git branch -r | grep -v HEAD | grep -v main | sed 's| *origin/||'); do case \"$b\" in feature/*|fix/*|hotfix/*|docs/*|style/*|refactor/*) echo \"✅ $b\" ;; *) echo \"❌ Fora do padrão: $b\"; INVALIDAS=$((INVALIDAS+1)) ;; esac; done; test $INVALIDAS -eq 0",
+      "input": "",
+      "output": "",
+      "comparison": "included",
+      "timeout": 30,
+      "points": 1.0
+    },
+    {
+      "name": "Conventional Commits (≥80% dos commits)",
+      "setup": "",
+      "run": "TOTAL=0; CORRETOS=0; git log --oneline --no-merges --all | while IFS= read -r line; do MSG=$(echo \"$line\" | cut -d' ' -f2-); case \"$MSG\" in Merge*) continue ;; esac; TOTAL=$((TOTAL+1)); case \"$MSG\" in feat:*|feat\\(*|fix:*|fix\\(*|docs:*|docs\\(*|style:*|style\\(*|refactor:*|refactor\\(*|test:*|test\\(*|chore:*|chore\\(*|perf:*|perf\\(*|ci:*|ci\\(*|build:*|build\\(*|revert:*|revert\\(*) CORRETOS=$((CORRETOS+1)) ;; *) echo \"❌ $line\" ;; esac; echo \"$CORRETOS $TOTAL\" > /tmp/cc_result; done; read CORRETOS TOTAL < /tmp/cc_result; echo \"$CORRETOS/$TOTAL commits no padrão\"; test \"$TOTAL\" -gt 0 && PERC=$((CORRETOS*100/TOTAL)) && echo \"Conformidade: ${PERC}%\" && test $PERC -ge 80",
+      "input": "",
+      "output": "",
+      "comparison": "included",
+      "timeout": 30,
+      "points": 1.5
+    },
+    {
+      "name": "Mínimo de 2 commits por branch",
+      "setup": "git fetch --all",
+      "run": "INSUF=0; for b in fix/imagens-cores fix/rodape fix/sobre-nos-texto feature/secao-equipe fix/menu-projetos feature/secao-contato feature/redes-sociais docs/readme; do if git branch -r | grep -q \"origin/$b\"; then COUNT=$(git log --oneline origin/main..origin/$b --no-merges 2>/dev/null | wc -l); if test \"$COUNT\" -lt 2; then echo \"❌ $b: $COUNT commit(s)\"; INSUF=$((INSUF+1)); else echo \"✅ $b: $COUNT commits\"; fi; else echo \"⚠️ $b: branch não encontrada\"; fi; done; test $INSUF -eq 0",
+      "input": "",
+      "output": "",
+      "comparison": "included",
+      "timeout": 30,
+      "points": 1.0
+    },
+    {
+      "name": "Pull Requests (≥8 mergeados com descrição)",
+      "setup": "",
+      "run": "export GH_TOKEN=\"$GITHUB_TOKEN\"; MERGED=$(gh pr list --state merged --json number --limit 50 | grep -c '\"number\"'); SEM_DESC=$(gh pr list --state all --json body --limit 50 | grep -c '\"body\":\"\"'); echo \"PRs mergeados: $MERGED\"; echo \"PRs sem descrição: $SEM_DESC\"; test \"$MERGED\" -ge 8 && test \"$SEM_DESC\" -eq 0",
+      "input": "",
+      "output": "",
+      "comparison": "included",
+      "timeout": 30,
+      "points": 2.0
+    },
+    {
+      "name": "Issues (≥5 com assignees)",
+      "setup": "",
+      "run": "export GH_TOKEN=\"$GITHUB_TOKEN\"; TOTAL=$(gh issue list --state all --json number --limit 50 | grep -c '\"number\"'); SEM_ASSIGN=$(gh issue list --state all --json assignees --limit 50 | grep -c '\"assignees\":\\[\\]'); echo \"Issues totais: $TOTAL\"; echo \"Sem assignee: $SEM_ASSIGN\"; test \"$TOTAL\" -ge 5 && test \"$SEM_ASSIGN\" -eq 0",
+      "input": "",
+      "output": "",
+      "comparison": "included",
+      "timeout": 30,
+      "points": 1.0
+    },
+    {
+      "name": "Contribuição (≥3 membros com commits)",
+      "setup": "",
+      "run": "NUM=$(git shortlog -sn --all --no-merges | wc -l); echo \"Contribuidores: $NUM\"; test \"$NUM\" -ge 3",
+      "input": "",
+      "output": "",
+      "comparison": "included",
+      "timeout": 30,
+      "points": 1.0
+    },
+    {
+      "name": "GitHub Pages + README completo",
+      "setup": "",
+      "run": "CHECKS=0; if test -f index.html; then echo '✅ index.html existe'; CHECKS=$((CHECKS+1)); else echo '❌ index.html não encontrado'; fi; if test -f README.md; then echo '✅ README.md existe'; if grep -qi 'socialconnect' README.md || grep -qi 'social connect' README.md || grep -qi 'rede social' README.md; then echo '  ✅ Resumo do projeto'; CHECKS=$((CHECKS+1)); else echo '  ❌ Falta resumo do projeto'; fi; if grep -qi 'html' README.md || grep -qi 'css' README.md || grep -qi 'javascript' README.md || grep -qi 'tecnolog' README.md; then echo '  ✅ Tecnologias'; CHECKS=$((CHECKS+1)); else echo '  ❌ Falta tecnologias'; fi; if grep -qi 'integrante' README.md || grep -qi 'membro' README.md || grep -qi 'equipe' README.md || grep -qi 'RM' README.md; then echo '  ✅ Integrantes'; CHECKS=$((CHECKS+1)); else echo '  ❌ Falta integrantes'; fi; if grep -qi 'github.io' README.md || grep -qi 'pages' README.md; then echo '  ✅ Link do Pages'; CHECKS=$((CHECKS+1)); else echo '  ❌ Falta link do Pages'; fi; else echo '❌ README.md não encontrado'; fi; echo \"Checks: $CHECKS/5\"; test $CHECKS -ge 4",
+      "input": "",
+      "output": "",
+      "comparison": "included",
+      "timeout": 30,
+      "points": 1.0
+    }
+  ]
+}
